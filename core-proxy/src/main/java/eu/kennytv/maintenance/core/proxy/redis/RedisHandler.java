@@ -169,12 +169,12 @@ public final class RedisHandler {
                 if (result != null) {
                     for (final Map.Entry<String, List<StreamEntry>> streamEntries : result) {
                         for (final StreamEntry entry : streamEntries.getValue()) {
-                            plugin.sync(() -> processStreamMessage(entry));
                             lastStreamId = entry.getID();
+                            processStreamMessage(entry); // Keep on this thread to process messages in order
                         }
                     }
                 }
-            } catch (final Exception e) {
+            } catch (final Throwable e) { // Also catch errors thrown by listeners to keep this thread alive
                 if (running.get()) {
                     plugin.getLogger().log(Level.WARNING, "Error reading from Redis stream", e);
                     try {
