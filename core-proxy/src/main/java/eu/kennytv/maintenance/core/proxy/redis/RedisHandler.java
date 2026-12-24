@@ -5,11 +5,11 @@ import eu.kennytv.maintenance.core.proxy.MaintenanceProxyPlugin;
 import eu.kennytv.maintenance.core.proxy.SettingsProxy;
 import java.net.URI;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.Locale;
@@ -78,7 +78,7 @@ public final class RedisHandler {
 
     public Map<String, String> loadMaintenanceServers() {
         final Set<String> servers = client.smembers(REDIS_SERVERS_KEY);
-        final Map<String, String> serverModes = new HashMap<>();
+        final Map<String, String> serverModes = new ConcurrentHashMap<>();
         if (servers == null) {
             return serverModes;
         }
@@ -90,12 +90,12 @@ public final class RedisHandler {
         return serverModes;
     }
 
-    public void loadPlayers(final Map<UUID, String> players) {
-        final Map<String, String> loadedPlayers = client.hgetAll(REDIS_WHITELIST_KEY);
-        players.clear();
-        for (final Map.Entry<String, String> entry : loadedPlayers.entrySet()) {
+    public Map<UUID, String> loadPlayers() {
+        final Map<UUID, String> players = new ConcurrentHashMap<>();
+        for (final Map.Entry<String, String> entry : client.hgetAll(REDIS_WHITELIST_KEY).entrySet()) {
             players.put(UUID.fromString(entry.getKey()), entry.getValue());
         }
+        return players;
     }
 
     public void set(final boolean maintenance, final String mode) {

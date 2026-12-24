@@ -31,13 +31,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
 public final class SettingsProxy extends Settings {
 
-    private Map<String, String> maintenanceServers;
+    private volatile Map<String, String> maintenanceServers;
     private List<String> fallbackServers;
     private String waitingServer;
     private boolean fallbackToOfflineUUID;
@@ -62,7 +63,7 @@ public final class SettingsProxy extends Settings {
             maintenance = redisHandler.loadMaintenanceStatus();
             activeMode = normalizeMode(redisHandler.loadGlobalMode());
             maintenanceServers = redisHandler.loadMaintenanceServers();
-            redisHandler.loadPlayers(getWhitelistedPlayers());
+            whitelistedPlayers = redisHandler.loadPlayers();
         }
 
         final Object fallback = config.getObject("fallback");
@@ -88,12 +89,13 @@ public final class SettingsProxy extends Settings {
 
         if (!hasRedis()) {
             final ConfigSection maintenanceServersSection = config.getSection("proxied-maintenance-servers");
-            maintenanceServers = new LinkedHashMap<>();
+            final Map<String, String> loadedServers = new ConcurrentHashMap<>();
             for (final Map.Entry<String, ?> entry : maintenanceServersSection.getValues().entrySet()) {
                 if (entry.getKey() != null) {
-                    maintenanceServers.put(entry.getKey(), normalizeServerMode(entry.getValue()));
+                    loadedServers.put(entry.getKey(), normalizeServerMode(entry.getValue()));
                 }
             }
+            maintenanceServers = loadedServers;
         }
     }
 

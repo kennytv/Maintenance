@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
@@ -50,11 +51,11 @@ public class Settings implements eu.kennytv.maintenance.api.Settings {
     private static final int CONFIG_VERSION = 12;
     private static final int LANGUAGE_VERSION = 5;
     protected final MaintenancePlugin plugin;
-    private final Map<UUID, String> whitelistedPlayers = new HashMap<>();
     private final String[] unsupportedFields;
-    protected boolean maintenance;
-    protected String activeMode;
-    protected String activeReason;
+    protected volatile Map<UUID, String> whitelistedPlayers;
+    protected volatile boolean maintenance;
+    protected volatile String activeMode;
+    protected volatile String activeReason;
     private Set<Integer> broadcastIntervals;
     private DisplayedMessages pingMessages;
     private DisplayedMessages timerSpecificPingMessages;
@@ -259,14 +260,15 @@ public class Settings implements eu.kennytv.maintenance.api.Settings {
     }
 
     protected void loadWhitelistedPlayers() {
-        whitelistedPlayers.clear();
+        final Map<UUID, String> loadedPlayers = new ConcurrentHashMap<>();
         for (final Map.Entry<String, Object> entry : whitelist.getValues().entrySet()) {
             try {
-                whitelistedPlayers.put(UUID.fromString(entry.getKey()), String.valueOf(entry.getValue()));
+                loadedPlayers.put(UUID.fromString(entry.getKey()), String.valueOf(entry.getValue()));
             } catch (final IllegalArgumentException e) {
                 plugin.getLogger().warning("Invalid WhitelistedPlayers entry: " + entry.getKey());
             }
         }
+        whitelistedPlayers = loadedPlayers;
     }
 
     private void updatePluginDirectory() {
