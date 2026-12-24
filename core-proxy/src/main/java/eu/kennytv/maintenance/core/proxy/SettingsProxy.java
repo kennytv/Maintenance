@@ -62,6 +62,7 @@ public final class SettingsProxy extends Settings {
             maintenance = redisHandler.loadMaintenanceStatus();
             activeMode = normalizeMode(redisHandler.loadGlobalMode());
             maintenanceServers = redisHandler.loadMaintenanceServers();
+            redisHandler.loadPlayers(getWhitelistedPlayers());
         }
 
         final Object fallback = config.getObject("fallback");
@@ -139,9 +140,8 @@ public final class SettingsProxy extends Settings {
 
     @Override
     protected void loadWhitelistedPlayers() {
-        if (hasRedis()) {
-            redisHandler.loadPlayers(getWhitelistedPlayers());
-        } else {
+        // Loaded from Redis in loadExtraSettings, once the connection has been opened
+        if (!hasRedis()) {
             super.loadWhitelistedPlayers();
         }
     }

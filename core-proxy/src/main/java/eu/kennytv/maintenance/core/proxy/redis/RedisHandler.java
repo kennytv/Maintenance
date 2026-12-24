@@ -91,7 +91,9 @@ public final class RedisHandler {
     }
 
     public void loadPlayers(final Map<UUID, String> players) {
-        for (final Map.Entry<String, String> entry : client.hgetAll(REDIS_WHITELIST_KEY).entrySet()) {
+        final Map<String, String> loadedPlayers = client.hgetAll(REDIS_WHITELIST_KEY);
+        players.clear();
+        for (final Map.Entry<String, String> entry : loadedPlayers.entrySet()) {
             players.put(UUID.fromString(entry.getKey()), entry.getValue());
         }
     }
