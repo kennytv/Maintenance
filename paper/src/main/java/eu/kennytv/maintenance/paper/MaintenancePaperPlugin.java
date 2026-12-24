@@ -138,6 +138,10 @@ public final class MaintenancePaperPlugin extends MaintenancePlugin {
 
     @Override
     protected void executeConsoleCommand(final String command) {
+        if (FOLIA) {
+            getServer().getGlobalRegionScheduler().execute(plugin, () -> getServer().dispatchCommand(getServer().getConsoleSender(), command));
+            return;
+        }
         getServer().dispatchCommand(getServer().getConsoleSender(), command);
     }
 
