@@ -100,7 +100,7 @@ public final class Config extends ConfigSection {
         saveTo(file);
     }
 
-    public void saveTo(final File file) throws IOException {
+    public synchronized void saveTo(final File file) throws IOException {
         if (file.getParentFile() != null) {
             file.getParentFile().mkdirs();
         }
