@@ -62,16 +62,17 @@ public final class WhitelistRemoveCommand extends CommandInfo {
 
     private void removePlayerFromWhitelist(final SenderInfo sender, final String name) {
         plugin.getOfflinePlayer(name).whenComplete((selected, ex) -> {
-            if (selected == null) {
-                if (getSettings().removeWhitelistedPlayer(name)) {
-                    sender.send(getMessage("whitelistRemoved", "%PLAYER%", name));
-                } else {
-                    sender.send(getMessage("whitelistNotFound"));
-                }
+            if (selected != null && getSettings().removeWhitelistedPlayer(selected.uuid())) {
+                sender.send(getMessage("whitelistRemoved", "%PLAYER%", selected.name()));
                 return;
             }
 
-            removePlayerFromWhitelist(sender, selected.uuid(), selected.name());
+            // The stored entry might have a different uuid, e.g. after a name change or if manually added
+            if (getSettings().removeWhitelistedPlayer(name)) {
+                sender.send(getMessage("whitelistRemoved", "%PLAYER%", name));
+            } else {
+                sender.send(getMessage("whitelistNotFound"));
+            }
         });
     }
 
