@@ -529,7 +529,9 @@ public class Settings implements eu.kennytv.maintenance.api.Settings {
                     messageFunction.accept(components, s);
                 }
             }
-            modes.put(entry.getKey(), components);
+            // Modes are always looked up in lowercase; keys may also be non-string yaml scalars
+            final Object key = entry.getKey();
+            modes.put(String.valueOf(key).toLowerCase(Locale.ROOT), components);
         }
         return new DisplayedMessages(modes);
     }

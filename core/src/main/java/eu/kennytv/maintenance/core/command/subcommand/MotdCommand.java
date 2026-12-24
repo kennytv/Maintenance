@@ -55,7 +55,7 @@ public final class MotdCommand extends CommandInfo {
 
         final String mode = args.length == indexOffset + 1 ? args[indexOffset].toLowerCase(Locale.ROOT) : "default";
         final ConfigSection section = getSettings().getConfig().getSection("ping-message").getSection(timer ? "timer-messages" : "messages");
-        sendList(sender, getModeMessages(section, mode));
+        sendList(sender, getModeMessages(section, section.getKeyIgnoreCase(mode)));
     }
 
     private void sendList(final SenderInfo sender, @Nullable final List<String> list) {

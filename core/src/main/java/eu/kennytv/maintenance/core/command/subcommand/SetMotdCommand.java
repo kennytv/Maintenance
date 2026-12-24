@@ -69,7 +69,8 @@ public final class SetMotdCommand extends CommandInfo {
         final Settings settings = getSettings();
         final ConfigSection section = settings.getConfig().getSection("ping-message");
         final ConfigSection messageSection = section.getSection(timerPingMessages ? "timer-messages" : "messages");
-        final List<String> pingMessages = getOrCreateModeMessages(messageSection, mode);
+        final String modeKey = messageSection.getKeyIgnoreCase(mode);
+        final List<String> pingMessages = getOrCreateModeMessages(messageSection, modeKey);
 
         final int index = Integer.parseInt(args[indexOffset]);
         if (index == 0 || index > pingMessages.size() + 1) {
@@ -109,7 +110,7 @@ public final class SetMotdCommand extends CommandInfo {
             pingMessages.set(index - 1, newMessage);
         }
 
-        messageSection.set(mode, pingMessages);
+        messageSection.set(modeKey, pingMessages);
         settings.saveConfig();
         settings.reloadConfigs();
 

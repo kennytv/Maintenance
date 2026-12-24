@@ -140,6 +140,24 @@ public class ConfigSection {
         return this.values.keySet();
     }
 
+    /**
+     * Returns the direct key of this section matching the given key regardless of case, preferring an exact match.
+     *
+     * @param key key to look for
+     * @return key as present in this section, or the given key if there is none
+     */
+    public String getKeyIgnoreCase(final String key) {
+        if (this.values.containsKey(key)) {
+            return key;
+        }
+        for (final Object existingKey : this.values.keySet()) { // yaml keys aren't necessarily strings
+            if (existingKey instanceof String s && s.equalsIgnoreCase(key)) {
+                return s;
+            }
+        }
+        return key;
+    }
+
     public Map<String, Object> getValues() {
         return this.values;
     }

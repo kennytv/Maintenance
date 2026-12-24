@@ -66,7 +66,8 @@ public final class RemoveMotdCommand extends CommandInfo {
         final Settings settings = getSettings();
         final ConfigSection section = settings.getConfig().getSection("ping-message");
         final ConfigSection messageSection = section.getSection(timerPingMessages ? "timer-messages" : "messages");
-        final List<String> pingMessages = getModeMessages(messageSection, mode);
+        final String modeKey = messageSection.getKeyIgnoreCase(mode);
+        final List<String> pingMessages = getModeMessages(messageSection, modeKey);
         if (pingMessages.isEmpty()) {
             sender.send(getMessage("motdListEmpty"));
             return;
@@ -86,9 +87,9 @@ public final class RemoveMotdCommand extends CommandInfo {
 
         pingMessages.remove(index - 1);
         if (pingMessages.isEmpty()) {
-            messageSection.remove(mode);
+            messageSection.remove(modeKey);
         } else {
-            messageSection.set(mode, pingMessages);
+            messageSection.set(modeKey, pingMessages);
         }
         settings.saveConfig();
         settings.reloadConfigs();
@@ -113,7 +114,8 @@ public final class RemoveMotdCommand extends CommandInfo {
 
         if (args.length == indexOffset + 1 || (args.length == indexOffset + 2 && !plugin.isNumeric(args[indexOffset]))) {
             final String mode = plugin.isNumeric(args[indexOffset]) ? "default" : args[indexOffset].toLowerCase(Locale.ROOT);
-            final int size = getModeMessages(getSettings().getConfig().getSection("ping-message").getSection(timer ? "timer-messages" : "messages"), mode).size();
+            final ConfigSection section = getSettings().getConfig().getSection("ping-message").getSection(timer ? "timer-messages" : "messages");
+            final int size = getModeMessages(section, section.getKeyIgnoreCase(mode)).size();
             final List<String> list = new ArrayList<>(size);
             for (int i = 1; i <= size; i++) {
                 list.add(Integer.toString(i));
