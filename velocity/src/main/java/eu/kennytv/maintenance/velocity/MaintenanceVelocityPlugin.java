@@ -184,7 +184,7 @@ public final class MaintenanceVelocityPlugin extends MaintenanceProxyPlugin {
                 continue;
             if (!isMaintenance(waitingServer)) {
                 player.createConnectionRequest(waitingServer).connect().whenComplete((result, e) -> {
-                    if (result.isSuccessful()) {
+                    if (result != null && result.isSuccessful()) {
                         player.sendMessage(settingsProxy.getMessage("sentToWaitingServer", "%SERVER%", server.getName()));
                     } else {
                         player.disconnect(settingsProxy.getKickMessage());

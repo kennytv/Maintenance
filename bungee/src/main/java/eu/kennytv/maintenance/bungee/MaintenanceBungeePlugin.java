@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
@@ -53,8 +54,10 @@ import net.kyori.adventure.text.Component;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.Favicon;
 import net.md_5.bungee.api.ProxyServer;
+import net.md_5.bungee.api.ServerConnectRequest;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
+import net.md_5.bungee.api.event.ServerConnectEvent;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.api.plugin.PluginManager;
 import org.bstats.bungeecord.Metrics;
@@ -124,7 +127,7 @@ public final class MaintenanceBungeePlugin extends MaintenanceProxyPlugin {
             if (!hasPermission(player, "bypass") && !settingsProxy.isWhitelisted(player.getUniqueId())) {
                 if (checkForFallback && fallbackServer.canAccess(player)) {
                     audiences.player(player).sendMessage(settingsProxy.getMessage("singleMaintenanceActivated", "%SERVER%", server.getName()));
-                    player.connect(fallbackServer);
+                    connectOrKick(player, fallbackServer, () -> settingsProxy.getFullServerKickMessage(server.getName()));
                 } else {
                     player.disconnect(ComponentUtil.toBadComponents(settingsProxy.getFullServerKickMessage(server.getName())));
                 }
@@ -145,11 +148,24 @@ public final class MaintenanceBungeePlugin extends MaintenanceProxyPlugin {
                 continue;
             if (serverInfo.canAccess(player) && !isMaintenance(serverInfo)) {
                 audiences.player(player).sendMessage(settingsProxy.getMessage("sentToWaitingServer", "%SERVER%", server.getName()));
-                player.connect(serverInfo);
+                connectOrKick(player, serverInfo, settingsProxy::getKickMessage);
             } else {
                 player.disconnect(ComponentUtil.toBadComponents(settingsProxy.getKickMessage()));
             }
         }
+    }
+
+    private void connectOrKick(final ProxiedPlayer player, final ServerInfo target, final Supplier<Component> kickMessage) {
+        player.connect(ServerConnectRequest.builder()
+                .target(target)
+                .reason(ServerConnectEvent.Reason.PLUGIN)
+                .callback((result, error) -> {
+                    // Kick the player if the target server is not reachable
+                    if (result == ServerConnectRequest.Result.FAIL || result == ServerConnectRequest.Result.EVENT_CANCEL) {
+                        player.disconnect(ComponentUtil.toBadComponents(kickMessage.get()));
+                    }
+                })
+                .build());
     }
 
     @Override
