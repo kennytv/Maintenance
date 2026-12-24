@@ -41,6 +41,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -124,7 +125,8 @@ public final class MaintenanceBungeePlugin extends MaintenanceProxyPlugin {
         final ServerInfo fallbackServer = fallback != null ? ((BungeeServer) fallback).server() : null;
         final boolean checkForFallback = fallbackServer != null && !isMaintenance(fallback);
         for (final ProxiedPlayer player : ((BungeeServer) server).server().getPlayers()) {
-            if (!hasPermission(player, "bypass") && !settingsProxy.isWhitelisted(player.getUniqueId())) {
+            if (!hasPermission(player, "bypass") && !settingsProxy.isWhitelisted(player.getUniqueId())
+                    && !hasPermission(player, "singleserver.bypass." + server.getName().toLowerCase(Locale.ROOT))) {
                 if (checkForFallback && fallbackServer.canAccess(player)) {
                     audiences.player(player).sendMessage(settingsProxy.getMessage("singleMaintenanceActivated", "%SERVER%", server.getName()));
                     connectOrKick(player, fallbackServer, () -> settingsProxy.getFullServerKickMessage(server.getName()));
