@@ -48,8 +48,6 @@ public final class ConfigSerializer {
         int currentKeyIndents = 0;
         String key = "";
         for (final String line : rawYaml.split("\n")) {
-            if (line.isEmpty()) continue;
-
             final int indent = getIndents(line);
             final int indents = indent / INDENT_UNIT;
             final boolean keyLine;

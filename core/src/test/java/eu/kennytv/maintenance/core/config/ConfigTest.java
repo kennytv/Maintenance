@@ -20,10 +20,12 @@ package eu.kennytv.maintenance.core.config;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -71,6 +73,25 @@ class ConfigTest {
         newlyLoaded.load();
 
         assertEquals(config.toString(), newlyLoaded.toString());
+    }
+
+    @Test
+    void testMultilineMessageSpacing(@TempDir final File directory) throws IOException {
+        final Config config = new Config(new File(directory, "messages.yml"));
+        final String message = "Maintenance in progress\n\nPlease try again later.";
+        config.set("kick-message", message);
+        config.set("ping-messages", List.of(message, "Last message"));
+        config.set("other", "unchanged");
+        config.save();
+
+        config.load();
+        assertEquals(message, config.getString("kick-message"));
+        assertEquals(List.of(message, "Last message"), config.getStringList("ping-messages"));
+        assertEquals("unchanged", config.getString("other"));
+        final String saved = config.toString();
+        config.save();
+        config.load();
+        assertEquals(saved, config.toString());
     }
 
     @Test
