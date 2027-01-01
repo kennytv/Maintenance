@@ -22,10 +22,13 @@ import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.proxy.server.ServerPing;
 import eu.kennytv.maintenance.core.proxy.SettingsProxy;
 import eu.kennytv.maintenance.velocity.MaintenanceVelocityPlugin;
+import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
 
 public final class ProxyPingListener implements EventHandler<ProxyPingEvent> {
     private static final UUID ZERO_UUID = new UUID(0, 0);
@@ -39,30 +42,15 @@ public final class ProxyPingListener implements EventHandler<ProxyPingEvent> {
 
     @Override
     public void execute(final ProxyPingEvent event) {
-        Map<String, List<String>> forcedHosts = plugin.getServer().getConfiguration().getForcedHosts();
-
-        boolean maintenanceEnabledOnHost = false;
-        String pingMode = settings.activeMode();
-
-        if (event.getConnection().getVirtualHost().isPresent()) {
-            String host = event.getConnection().getVirtualHost().get().getHostName();
-
-            if (forcedHosts.containsKey(host)) {
-                List<String> forcedHostTargets = forcedHosts.get(host);
-                Set<String> maintenanceServers = settings.getMaintenanceServers();
-
-                for (String forcedHostTarget : forcedHostTargets) {
-                    if (maintenanceServers.contains(forcedHostTarget)) {
-                        maintenanceEnabledOnHost = true;
-                        pingMode = settings.activeMode(forcedHostTarget);
-                        break;
-                    }
-                }
+        final String pingMode;
+        if (settings.isMaintenance()) {
+            pingMode = settings.activeMode();
+        } else {
+            final String maintenanceServer = findMaintenanceForcedHostServer(event);
+            if (maintenanceServer == null) {
+                return;
             }
-        }
-
-        if (!settings.isMaintenance() && !maintenanceEnabledOnHost) {
-            return;
+            pingMode = settings.activeMode(maintenanceServer);
         }
 
         final ServerPing ping = event.getPing();
@@ -90,5 +78,52 @@ public final class ProxyPingListener implements EventHandler<ProxyPingEvent> {
         }
 
         event.setPing(builder.build());
+    }
+
+    private @Nullable String findMaintenanceForcedHostServer(final ProxyPingEvent event) {
+        final Map<String, List<String>> forcedHosts = plugin.getServer().getConfiguration().getForcedHosts();
+        if (forcedHosts == null || forcedHosts.isEmpty()) {
+            return null;
+        }
+
+        final Optional<InetSocketAddress> virtualHost = event.getConnection().getVirtualHost();
+        if (virtualHost.isEmpty()) {
+            return null;
+        }
+
+        final String host = stripTrailingDot(virtualHost.get().getHostString().toLowerCase(Locale.ROOT));
+        final List<String> forcedHostTargets = getForcedHostTargets(forcedHosts, host);
+        if (forcedHostTargets == null || forcedHostTargets.isEmpty()) {
+            return null;
+        }
+
+        final String primaryTarget = forcedHostTargets.get(0);
+        if (primaryTarget == null) {
+            return null;
+        }
+
+        final String serverName = plugin.getServer().getServer(primaryTarget)
+                .map(server -> server.getServerInfo().getName())
+                .orElse(primaryTarget);
+        return settings.isMaintenance(serverName) ? serverName : null;
+    }
+
+    private @Nullable List<String> getForcedHostTargets(final Map<String, List<String>> forcedHosts, final String normalizedHost) {
+        final List<String> targets = forcedHosts.get(normalizedHost);
+        if (targets != null) {
+            return targets;
+        }
+
+        for (final Map.Entry<String, List<String>> entry : forcedHosts.entrySet()) {
+            final String key = entry.getKey();
+            if (key != null && stripTrailingDot(key).equalsIgnoreCase(normalizedHost)) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static String stripTrailingDot(final String host) {
+        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
     }
 }
